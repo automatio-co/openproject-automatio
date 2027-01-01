@@ -26,7 +26,7 @@ jobs:
         if: always()
         run: |
           : > sent.txt
-          export WORK_PACKAGE=$(docker exec op bash -c "cd /app && bundle exec rails runner vendor/plugins/openproject-automatio/test/work_package.rb" | tail -1)
+          export WORK_PACKAGE=$(docker exec op bash -c "cd /app && bundle exec rails runner vendor/plugins/openproject-automatio/test/work_package.rb" | grep -xE '[0-9]+' | tail -1)
           cd test && node e2e.mjs ../out ../sent.txt
       - if: always()
         run: docker logs op 2>&1 | grep -iE "automatio|error|fatal" | tail -60
