@@ -1,0 +1,16 @@
+# Publishes the version in the gemspec: run it by hand. RubyGems trusts this workflow, so there is no key.
+name: Publish
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: rubygems
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.4" }
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with: { trusted-publisher: true, owner: "260409" }  # the account https://rubygems.org/profiles/automatio
+      - run: gem build openproject-automatio.gemspec && gem push openproject-automatio-*.gem

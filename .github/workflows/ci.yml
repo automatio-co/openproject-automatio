@@ -4,7 +4,6 @@ permissions: { contents: read }
 jobs:
   openproject:
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 40
     strategy: { fail-fast: false, matrix: { openproject: ["17", "18"] } }
     env:

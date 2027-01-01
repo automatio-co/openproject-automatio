@@ -57,7 +57,8 @@ try {
   await answer.waitFor({ timeout: 180000 });
   await page.waitForTimeout(3000);
   await page.locator(".ck-content").first().evaluate((one) => one.blur()).catch(() => {});
-  await answer.scrollIntoViewIfNeeded();
+  await page.getByText(process.env.QUESTION).first().evaluate((one) => one.scrollIntoView({ block: "start" }));
+  await page.waitForTimeout(1000);
   await picture("answer");
   ok("the answer is below the question", true);
   const asked = calls().filter((call) => call.method === "POST");
