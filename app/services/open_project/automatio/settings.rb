@@ -35,10 +35,12 @@ module OpenProject::Automatio
     end
 
     def create_account
-      OpenProject::Mutex.with_advisory_lock(ServiceAccount, "automatio_account", transaction: true) do
-        Setting.clear_cache
-        ServiceAccount.find_by(id: read["account_id"]) ||
-          ServiceAccount.create!(lastname: "Automatio").tap { |account| write("account_id" => account.id) }
+      ServiceAccount.transaction do
+        OpenProject::Mutex.with_advisory_lock(ServiceAccount, "automatio_account", transaction: true) do
+          Setting.clear_cache
+          ServiceAccount.find_by(id: read["account_id"]) ||
+            ServiceAccount.create!(lastname: "Automatio").tap { |account| write("account_id" => account.id) }
+        end
       end
     end
 
