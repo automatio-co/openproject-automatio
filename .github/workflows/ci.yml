@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 40
     strategy: { fail-fast: false, matrix: { openproject: ["17", "18"] } }
     env:
-      QUESTION: "@automatio Is there a known problem with PostgreSQL 17 and pgvector during an upgrade with pg_upgrade?"
+      QUESTION: "@automatio Does pg_upgrade need a special step here?"
     steps:
       - uses: actions/checkout@v4
       - run: docker build -q -f test/Dockerfile --build-arg OPENPROJECT=${{ matrix.openproject }} -t op .
@@ -24,9 +24,10 @@ jobs:
       - name: Checks inside OpenProject
         run: docker exec op bash -c "cd /app && bundle exec rails runner vendor/plugins/openproject-automatio/test/checks.rb"
       - name: The interface
+        if: always()
         run: |
           : > sent.txt
-          export WORK_PACKAGE=$(docker exec op bash -c "cd /app && bundle exec rails runner 'p = Project.find_by!(identifier: %q(demo-project)); puts p.work_packages.order(:id).last.id'" | tail -1)
+          export WORK_PACKAGE=$(docker exec op bash -c "cd /app && bundle exec rails runner vendor/plugins/openproject-automatio/test/work_package.rb" | tail -1)
           cd test && node e2e.mjs ../out ../sent.txt
       - if: always()
         run: docker logs op 2>&1 | grep -iE "automatio|error|fatal" | tail -60

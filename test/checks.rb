@@ -1,5 +1,6 @@
 # Runs inside a real OpenProject: bundle exec rails runner test/checks.rb
 include OpenProject::Automatio
+OURS = OpenProject::Automatio::Settings # Settings alone is a part of OpenProject
 
 def ok(what, is_true, more = nil)
   abort "  NOT OK: #{what} #{more}" unless is_true
@@ -63,9 +64,9 @@ say.("A plain comment")
 ok "other comments start nothing", waiting.call == before + 1
 
 # 4. The key
-Settings.api_key = "test-key"
-ok "the key is encrypted", Setting.where(name: "plugin_openproject_automatio").pick(:value).exclude?("test-key") && Settings.api_key == "test-key"
-ok "the account cannot sign in", Settings.account.is_a?(ServiceAccount) && User.active.where(type: "User").exclude?(Settings.account)
+OURS.api_key = "test-key"
+ok "the key is encrypted", Setting.where(name: "plugin_openproject_automatio").pick(:value).exclude?("test-key") && OURS.api_key == "test-key"
+ok "the account cannot sign in", OURS.account.is_a?(ServiceAccount) && User.active.where(type: "User").exclude?(OURS.account)
 ok "there is one account", ServiceAccount.where(lastname: "Automatio").count == 1
 begin
   Client.new("wrong").check_key
@@ -78,21 +79,21 @@ end
 work_package.update_columns(subject: "Printer jams", description: "Ask <mention class=\"mention\" data-id=\"4\" data-type=\"user\">@Jane Doe</mention>")
 goal = Question.new(mine.reload).goal
 ok "the work package goes along", goal.include?("May I now?") && goal.include?("Printer jams") && goal.exclude?("Jane")
-Settings.write("send_work_package" => false)
+OURS.write("send_work_package" => false)
 ok "it stays here when the setting is off", Question.new(mine).goal.exclude?("Printer jams")
-Settings.write("send_work_package" => true)
+OURS.write("send_work_package" => true)
 
 # 6. Answers
 hidden = say.("@automatio An internal one?", internal: true)
 Answer.write(hidden, "Yes, see #1")
 last = Journal.uncached { work_package.journals.reload.last }
-ok "the answer to an internal comment is internal", last.internal? && last.user == Settings.account
+ok "the answer to an internal comment is internal", last.internal? && last.user == OURS.account
 ok "the answer repeats the question", last.notes.start_with?("> An internal one?\n\nYes, see #\u200B1")
-Settings.write("questions_per_day" => 1)
+OURS.write("questions_per_day" => 1)
 AskJob.perform_now(hidden)
 ok "the limit holds", Journal.uncached { work_package.journals.reload.last }.notes.include?("The limit of 1 questions")
-Settings.write("questions_per_day" => 30)
-Settings.write("api_key" => "")
+OURS.write("questions_per_day" => 30)
+OURS.write("api_key" => "")
 AskJob.perform_now(mine)
 ok "a missing key is said", Journal.uncached { work_package.journals.reload.last }.notes.include?("There is no API key")
 puts "PASS"
