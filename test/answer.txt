@@ -1,1 +1,26 @@
-placeholder
+**Yes — one special step: the new cluster's `initdb`.** PostgreSQL 18 turns data checksums on by default, while your old cluster has them off, and `pg_upgrade` refuses to run when the two clusters disagree — so you must either initialize the new cluster with `--no-data-checksums`, or enable checksums on the old cluster first, or let Debian's `pg_upgradecluster` wrapper do the matching for you.
+
+## The details
+
+**Why it breaks.** Since PostgreSQL 18, `initdb` enables data checksums by default, with a new `--no-data-checksums` flag to opt out ([PostgreSQL 18.0 release notes](https://www.postgresql.org/docs/release/18.0/), [initdb docs](https://www.postgresql.org/docs/current/app-initdb.html)). `pg_upgrade` requires the old and new cluster to have the *same* checksum setting — both on or both off — so a vanilla `initdb` for the new 18 cluster followed by `pg_upgrade` from your checksum-off PG16 fails with an error like "old cluster does not use data checksums but the new one does" ([Crunchy Data](https://www.crunchydata.com/blog/postgres-18-new-default-for-data-checksums-and-how-to-deal-with-upgrades), real reports of this exact failure on [Arch's forum, 17→18](https://bbs.archlinux.org/viewtopic.php?id=309977) and [Stack Overflow, PG10 era](https://stackoverflow.com/questions/52104705/upgrade-to-postgres-10-wanting-to-use-checksums) — the check itself is longstanding, not new).
+
+**Your three ways through it:**
+
+1. **Keep status quo (checksums stay off):** initdb the new cluster with `--no-data-checksums`, e.g. `/usr/lib/postgresql/18/bin/initdb --no-data-checksums -D /var/lib/postgresql/18/main` — the release notes call this flag out as "useful to upgrade non-checksum old clusters" ([PostgreSQL 18.0 release notes](https://www.postgresql.org/docs/release/18.0/), [credativ](https://www.credativ.de/en/blog/postgresql-en/postgresql-18-enables-datachecksums-by-default/)).
+2. **Enable checksums first (recommended long-term):** with the old cluster stopped, run `pg_checksums --enable -D /var/lib/postgresql/16/main` to rewrite all pages offline, then initdb 18 with defaults and upgrade ([Crunchy Data](https://www.crunchydata.com/blog/postgres-18-new-default-for-data-checksums-and-how-to-deal-with-upgrades), [pg_checksums docs](https://www.postgresql.org/docs/current/app-pgchecksums.html)). This adds downtime — for 40 GB it's a one-time rewrite, but I found no published timing to quote.
+3. **Debian's wrapper does it for you:** `pg_upgradecluster 16 main --method=link` (its `-k/--link` is passed straight to `pg_upgrade`). In pg_upgrade mode it sets the new cluster's checksums to match the old one automatically — only the `dump` method defaults to on for 18 ([pg_upgradecluster manpage](https://manpages.debian.org/testing/postgresql-common/pg_upgradecluster.1.en.html)). With a hand-rolled `pg_upgrade`, the initdb step is on you.
+
+**On `--link` itself — no special step, but three caveats** from the [official pg_upgrade manual](https://www.postgresql.org/docs/18/pgupgrade.html): old and new data directories must be on the same filesystem (tablespaces and `pg_wal` may differ); once you start the new server, the old cluster can no longer be started — the rollback path from backup is the only way back, so take a dump before you begin; and afterwards run the generated statistics commands (`vacuumdb --all --analyze-in-stages --missing-stats-only`, then `--analyze-only`). The 40 GB size needs no special handling — that's exactly what `--link` is for (hard links, no copying, minutes instead of hours).
+
+**What I could not confirm:** the [official pg_upgrade manual](https://www.postgresql.org/docs/18/pgupgrade.html) as I could extract it starts mid-page and its visible text doesn't state the checksum-agreement rule, so that requirement rests on the release notes' wording, the Crunchy/credativ write-ups and the real error reports above, not on a direct quote from that manual. Debian's stable (bookworm) postgresql-common is older than the manpage I cited (testing); the checksum-matching behavior in `pg_upgradecluster` may need a newer postgresql-common from PGDG — I could not verify which Debian release first shipped it.
+
+## Sources
+
+- [PostgreSQL 18.0 release notes](https://www.postgresql.org/docs/release/18.0/) — checksums default, `--no-data-checksums`, upgrade use case
+- [initdb documentation](https://www.postgresql.org/docs/current/app-initdb.html) — checksums enabled by default
+- [pg_upgrade documentation (PG18)](https://www.postgresql.org/docs/18/pgupgrade.html) — link-mode caveats, revert rules, post-upgrade vacuumdb
+- [pg_checksums documentation](https://www.postgresql.org/docs/current/app-pgchecksums.html) — offline enable/disable
+- [Crunchy Data: Postgres 18 new default for data checksums and how to deal with upgrades](https://www.crunchydata.com/blog/postgres-18-new-default-for-data-checksums-and-how-to-deal-with-upgrades)
+- [credativ: PostgreSQL 18 enables data checksums by default](https://www.credativ.de/en/blog/postgresql-en/postgresql-18-enables-datachecksums-by-default/)
+- [Debian manpage: pg_upgradecluster(1)](https://manpages.debian.org/testing/postgresql-common/pg_upgradecluster.1.en.html)
+- [Arch Linux forum: upgrade 17→18 checksum failure](https://bbs.archlinux.org/viewtopic.php?id=309977) · [Stack Overflow: same error, PG10 era](https://stackoverflow.com/questions/52104705/upgrade-to-postgres-10-wanting-to-use-checksums)

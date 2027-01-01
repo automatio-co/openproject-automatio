@@ -17,7 +17,9 @@ say = lambda do |text, user: admin, internal: false|
   User.execute_as(user) { work_package.save_journals }
   Journal.uncached { work_package.journals.reload.last }
 end
-waiting = -> { GoodJob::Job.where(job_class: "OpenProject::Automatio::AskJob").count }
+# The worker of this OpenProject must not answer in between: the jobs of these checks stay here.
+AskJob.queue_adapter = ActiveJob::QueueAdapters::TestAdapter.new
+waiting = -> { AskJob.queue_adapter.enqueued_jobs.size }
 
 # 1. What counts as a question, and what stays here
 words = ->(text) { Question.new(Journal.new(notes: text)).words }
@@ -27,6 +29,7 @@ ok "a name in the middle does not", words.("I asked @automatio yesterday") == ""
 ok "a longer word does not", words.("@automation why?") == ""
 ok "a call without words does not", words.("@automatio  ") == ""
 ok "names of people stay here", words.('@automatio is <mention class="mention" data-id="4" data-type="user" data-text="@Jane Doe">@Jane Doe</mention> right?') == "is a colleague right?"
+ok "the backslashes of the editor go", words.('@automatio Is pg\\_upgrade \\*faster\\*, in C:\\Windows?') == 'Is pg_upgrade *faster*, in C:\\Windows?'
 ok "numbers of work packages are kept", words.('@automatio see <mention class="mention" data-id="4" data-type="work_package" data-text="#4">#4</mention>') == "see #4"
 
 # 2. Text from the web
