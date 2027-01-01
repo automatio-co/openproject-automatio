@@ -1,0 +1,17 @@
+<% html_title t(:label_administration), "Automatio" %>
+
+<%=
+  render(Primer::OpenProject::PageHeader.new) do |header|
+    header.with_title { "Automatio" }
+    header.with_description { t("automatio.settings.description") }
+    header.with_breadcrumbs(
+      [{ href: admin_index_path, text: t(:label_administration) },
+       t(:label_integrations),
+       "Automatio"]
+    )
+  end
+%>
+
+<%= primer_form_with(scope: :automatio, url: automatio_settings_path, method: :patch) do |f| %>
+  <%= render(OpenProject::Automatio::SettingsForm.new(f)) %>
+<% end %>

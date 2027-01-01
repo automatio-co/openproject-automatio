@@ -1,0 +1,26 @@
+en:
+  project_module_automatio: "Automatio"
+  permission_ask_automatio: "Ask Automatio in comments"
+
+  automatio:
+    footer: "An AI agent at automatio.ai wrote this. Check the sources before you rely on it."
+    errors:
+      no_key: "There is no API key of Automatio yet. An administrator can save one under Administration, Integrations, Automatio."
+      wrong_key: "Automatio does not accept the API key. It is wrong or was deleted."
+      not_reached: "automatio.ai was not reached."
+      code: "Automatio answered with the code %{code}."
+      limit: "The limit of %{count} questions for today (UTC) is reached. An administrator can change it under Administration, Integrations, Automatio."
+      too_long: "There was no answer within an hour."
+      ended: "There is no answer, the question ended as: %{status}."
+      empty: "The agent ended without an answer."
+    settings:
+      description: "Write @automatio and a question in a comment of a work package. An AI agent, a large language model with a web search, answers below it with its sources. Switch on the module Automatio in a project, and give a role the permission to ask."
+      api_key: "API key"
+      api_key_caption: "Make one at automatio.ai under Integrations, API keys, and switch on agent runs for it."
+      api_key_saved: "A key is saved. Leave the field empty to keep it."
+      key_works: "Saved. Automatio accepts the key."
+      key_not_saved: "The key was not saved: %{reason}"
+      send_work_package: "Send the subject and the description of the work package along"
+      send_work_package_caption: "Without it the agent gets only the words of the question. Names of mentioned people are never sent."
+      questions_per_day: "Questions per day"
+      questions_per_day_caption: "For all projects together. Each question spends credits of the key's owner."

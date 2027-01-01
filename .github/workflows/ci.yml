@@ -1,0 +1,35 @@
+name: CI
+on: { push: { branches: [main], paths-ignore: ["**.md", "docs/**"] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  openproject:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { openproject: ["17", "18"] } }
+    env:
+      QUESTION: "@automatio Is there a known problem with PostgreSQL 17 and pgvector during an upgrade with pg_upgrade?"
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -q -f test/Dockerfile --build-arg OPENPROJECT=${{ matrix.openproject }} -t op .
+      - name: Start OpenProject
+        run: |
+          mkdir -p out; touch sent.txt
+          (cd test && npm install --no-audit --no-fund && nohup node stand-in.mjs ../sent.txt > ../out/stand-in.log 2>&1 &)
+          docker run -d --name op -p 8080:80 --add-host stand-in:host-gateway \
+            -e SECRET_KEY_BASE=only-for-this-test -e OPENPROJECT_HOST__NAME=localhost:8080 -e OPENPROJECT_HTTPS=false \
+            -e OPENPROJECT_SEED__ADMIN__USER__PASSWORD=correct-horse-1 -e OPENPROJECT_SEED__ADMIN__USER__PASSWORD__RESET=false op
+          for i in $(seq 1 90); do curl -sf -o /dev/null http://localhost:8080/login && break; sleep 8; done
+          curl -sf -o /dev/null http://localhost:8080/login || { docker logs op | tail -150; exit 1; }
+      - name: Checks inside OpenProject
+        run: docker exec op bash -c "cd /app && bundle exec rails runner vendor/plugins/openproject-automatio/test/checks.rb"
+      - name: The interface
+        run: |
+          : > sent.txt
+          export WORK_PACKAGE=$(docker exec op bash -c "cd /app && bundle exec rails runner 'p = Project.find_by!(identifier: %q(demo-project)); puts p.work_packages.order(:id).last.id'" | tail -1)
+          cd test && node e2e.mjs ../out ../sent.txt
+      - if: always()
+        run: docker logs op 2>&1 | grep -iE "automatio|error|fatal" | tail -60
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "pictures-${{ matrix.openproject }}", path: out }

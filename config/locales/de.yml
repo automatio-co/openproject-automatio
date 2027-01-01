@@ -1,0 +1,26 @@
+de:
+  project_module_automatio: "Automatio"
+  permission_ask_automatio: "Automatio in Kommentaren fragen"
+
+  automatio:
+    footer: "Das hat ein KI-Agent von automatio.ai geschrieben. Prüfen Sie die Quellen, bevor Sie sich darauf verlassen."
+    errors:
+      no_key: "Es gibt noch keinen API-Schlüssel von Automatio. Die Administration kann ihn unter Administration, Integrationen, Automatio speichern."
+      wrong_key: "Automatio nimmt den API-Schlüssel nicht an. Er ist falsch oder wurde gelöscht."
+      not_reached: "automatio.ai wurde nicht erreicht."
+      code: "Automatio hat mit dem Code %{code} geantwortet."
+      limit: "Die Grenze von %{count} Fragen für heute (UTC) ist erreicht. Die Administration kann sie unter Administration, Integrationen, Automatio ändern."
+      too_long: "Innerhalb einer Stunde kam keine Antwort."
+      ended: "Es gibt keine Antwort, die Frage endete mit: %{status}."
+      empty: "Der Agent endete ohne Antwort."
+    settings:
+      description: "Schreiben Sie @automatio und eine Frage in einen Kommentar eines Arbeitspakets. Ein KI-Agent, ein großes Sprachmodell mit Websuche, antwortet darunter mit seinen Quellen. Aktivieren Sie das Modul Automatio in einem Projekt und geben Sie einer Rolle das Recht zu fragen."
+      api_key: "API-Schlüssel"
+      api_key_caption: "Erstellen Sie ihn auf automatio.ai unter Integrations, API keys, und schalten Sie Agent runs dafür ein."
+      api_key_saved: "Ein Schlüssel ist gespeichert. Lassen Sie das Feld leer, um ihn zu behalten."
+      key_works: "Gespeichert. Automatio nimmt den Schlüssel an."
+      key_not_saved: "Der Schlüssel wurde nicht gespeichert: %{reason}"
+      send_work_package: "Betreff und Beschreibung des Arbeitspakets mitsenden"
+      send_work_package_caption: "Ohne diese Angabe bekommt der Agent nur die Worte der Frage. Namen erwähnter Personen werden nie gesendet."
+      questions_per_day: "Fragen pro Tag"
+      questions_per_day_caption: "Für alle Projekte zusammen. Jede Frage verbraucht Credits des Schlüsselinhabers."
